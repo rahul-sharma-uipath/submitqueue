@@ -1,0 +1,73 @@
+// Copyright (c) 2026 Uber Technologies, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package controller
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"github.com/uber/submitqueue/submitqueue/entity"
+	"github.com/uber/submitqueue/submitqueue/extension/storage"
+)
+
+type changeRequestToken struct {
+	Version          int    `json:"version"`
+	Queue            string `json:"queue"`
+	ChangeURI        string `json:"change_uri"`
+	ChangeVersion    string `json:"change_version"`
+	ReceivedBeforeMs int64  `json:"received_before_ms"`
+	LastReceivedAtMs int64  `json:"last_received_at_ms"`
+	LastRequestID    string `json:"last_request_id"`
+}
+
+func resolveChangeRequestRange(req entity.ListChangeRequestsRequest, receivedBeforeMs int64) (storage.ChangeRequestRange, error) {
+	bounds := storage.ChangeRequestRange{ChangeURI: req.ChangeURI, ChangeVersion: req.ChangeVersion, ReceivedBeforeMs: receivedBeforeMs}
+	if req.PageToken == "" {
+		return bounds, nil
+	}
+	if len(req.PageToken) > 4096 {
+		return bounds, fmt.Errorf("invalid logical-change page token: %w", ErrInvalidRequest)
+	}
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(req.PageToken)
+	if err != nil {
+		return bounds, fmt.Errorf("invalid logical-change page token: %w", ErrInvalidRequest)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	var token changeRequestToken
+	if err := decoder.Decode(&token); err != nil {
+		return bounds, fmt.Errorf("invalid logical-change page token: %w", ErrInvalidRequest)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		return bounds, fmt.Errorf("invalid logical-change page token: %w", ErrInvalidRequest)
+	}
+	if token.Version != 1 || token.Queue != req.Queue || token.ChangeURI != req.ChangeURI || token.ChangeVersion != req.ChangeVersion || token.ReceivedBeforeMs <= 0 || token.LastReceivedAtMs <= 0 || token.LastReceivedAtMs >= token.ReceivedBeforeMs || token.LastRequestID == "" || len(token.LastRequestID) > maxStorageIdentifierBytes {
+		return bounds, fmt.Errorf("page token does not match the logical-change range: %w", ErrInvalidRequest)
+	}
+	bounds.ReceivedBeforeMs = token.ReceivedBeforeMs
+	bounds.Before = storage.RequestReceiptCursor{ReceivedAtMs: token.LastReceivedAtMs, RequestID: token.LastRequestID}
+	return bounds, nil
+}
+
+func encodeChangeRequestToken(token changeRequestToken) (string, error) {
+	raw, err := json.Marshal(token)
+	if err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw), nil
+}

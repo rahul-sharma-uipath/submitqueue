@@ -58,6 +58,7 @@ type GatewayServer struct {
 	landController           controller.LandController
 	cancelController         controller.CancelController
 	requestSummaryController controller.RequestSummaryController
+	changeRequestsController controller.ChangeRequestsController
 	listController           controller.ListController
 	listQueuesController     controller.ListQueuesController
 	requestHistoryController controller.RequestHistoryController
@@ -107,6 +108,15 @@ func (s *GatewayServer) GetRequestSummaryByChangeURI(ctx context.Context, req *p
 		return nil, err
 	}
 	return &pb.GetRequestSummaryByChangeURIResponse{Requests: mapper.RequestSummariesToProto(summaries)}, nil
+}
+
+// ListChangeRequests returns a scoped page of indexed logical-change submissions.
+func (s *GatewayServer) ListChangeRequests(ctx context.Context, req *pb.ListChangeRequestsRequest) (*pb.ListChangeRequestsResponse, error) {
+	result, err := s.changeRequestsController.ListChangeRequests(ctx, mapper.ProtoToListChangeRequestsRequest(req))
+	if err != nil {
+		return nil, err
+	}
+	return mapper.ListChangeRequestsResultToProto(result), nil
 }
 
 // List maps the wire request to an entity, delegates to the controller, and maps the result back to the wire response.
@@ -319,6 +329,7 @@ func run() error {
 	landController := controller.NewLandController(logger.Sugar(), scope, cnt, storageFty, materializer, queueConfigs, queuePauses, registry)
 	cancelController := controller.NewCancelController(logger.Sugar(), scope, storageFty, materializer, registry)
 	requestSummaryController := controller.NewRequestSummaryController(logger.Sugar(), scope, storageFty)
+	changeRequestsController := controller.NewChangeRequestsController(logger.Sugar(), scope, storageFty, queueConfigs)
 	listController := controller.NewListController(logger.Sugar(), scope, storageFty, queueConfigs)
 	listQueuesController := controller.NewListQueuesController(logger.Sugar(), scope, queueConfigs)
 	requestHistoryController := controller.NewRequestHistoryController(logger.Sugar(), scope, storageFty)
@@ -327,6 +338,7 @@ func run() error {
 		landController:           landController,
 		cancelController:         cancelController,
 		requestSummaryController: requestSummaryController,
+		changeRequestsController: changeRequestsController,
 		listController:           listController,
 		listQueuesController:     listQueuesController,
 		requestHistoryController: requestHistoryController,

@@ -4,6 +4,8 @@ go_library(
     name = "go_default_library",
     srcs = [
         "cancel.go",
+        "change_requests.go",
+        "change_requests_pagination.go",
         "land.go",
         "list.go",
         "list_pagination.go",
@@ -29,6 +31,7 @@ go_library(
         "//submitqueue/extension/queueconfig:go_default_library",
         "//submitqueue/extension/queuepause:go_default_library",
         "//submitqueue/extension/storage:go_default_library",
+        "//submitqueue/gateway/core/changeidentity:go_default_library",
         "//submitqueue/gateway/core/request:go_default_library",
         "//submitqueue/gateway/extension/storage:go_default_library",
         "@com_github_uber_go_tally//:go_default_library",
@@ -40,6 +43,7 @@ go_test(
     name = "go_default_test",
     srcs = [
         "cancel_test.go",
+        "change_requests_test.go",
         "land_test.go",
         "list_consistency_test.go",
         "list_queues_test.go",

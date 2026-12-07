@@ -43,6 +43,7 @@ const (
 	SubmitQueueGateway_List_FullMethodName                         = "/uber.submitqueue.gateway.SubmitQueueGateway/List"
 	SubmitQueueGateway_GetRequestHistoryByID_FullMethodName        = "/uber.submitqueue.gateway.SubmitQueueGateway/GetRequestHistoryByID"
 	SubmitQueueGateway_GetRequestHistoryByChangeURI_FullMethodName = "/uber.submitqueue.gateway.SubmitQueueGateway/GetRequestHistoryByChangeURI"
+	SubmitQueueGateway_ListChangeRequests_FullMethodName           = "/uber.submitqueue.gateway.SubmitQueueGateway/ListChangeRequests"
 )
 
 // SubmitQueueGatewayClient is the client API for SubmitQueueGateway service.
@@ -80,6 +81,8 @@ type SubmitQueueGatewayClient interface {
 	GetRequestHistoryByID(ctx context.Context, in *GetRequestHistoryByIDRequest, opts ...grpc.CallOption) (*GetRequestHistoryByIDResponse, error)
 	// GetRequestHistoryByChangeURI returns retained request histories for an exact pinned change URI.
 	GetRequestHistoryByChangeURI(ctx context.Context, in *GetRequestHistoryByChangeURIRequest, opts ...grpc.CallOption) (*GetRequestHistoryByChangeURIResponse, error)
+	// ListChangeRequests reads one logical-change key range without a queue-wide scan.
+	ListChangeRequests(ctx context.Context, in *ListChangeRequestsRequest, opts ...grpc.CallOption) (*ListChangeRequestsResponse, error)
 }
 
 type submitQueueGatewayClient struct {
@@ -180,6 +183,16 @@ func (c *submitQueueGatewayClient) GetRequestHistoryByChangeURI(ctx context.Cont
 	return out, nil
 }
 
+func (c *submitQueueGatewayClient) ListChangeRequests(ctx context.Context, in *ListChangeRequestsRequest, opts ...grpc.CallOption) (*ListChangeRequestsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListChangeRequestsResponse)
+	err := c.cc.Invoke(ctx, SubmitQueueGateway_ListChangeRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SubmitQueueGatewayServer is the server API for SubmitQueueGateway service.
 // All implementations must embed UnimplementedSubmitQueueGatewayServer
 // for forward compatibility.
@@ -215,6 +228,8 @@ type SubmitQueueGatewayServer interface {
 	GetRequestHistoryByID(context.Context, *GetRequestHistoryByIDRequest) (*GetRequestHistoryByIDResponse, error)
 	// GetRequestHistoryByChangeURI returns retained request histories for an exact pinned change URI.
 	GetRequestHistoryByChangeURI(context.Context, *GetRequestHistoryByChangeURIRequest) (*GetRequestHistoryByChangeURIResponse, error)
+	// ListChangeRequests reads one logical-change key range without a queue-wide scan.
+	ListChangeRequests(context.Context, *ListChangeRequestsRequest) (*ListChangeRequestsResponse, error)
 	mustEmbedUnimplementedSubmitQueueGatewayServer()
 }
 
@@ -251,6 +266,9 @@ func (UnimplementedSubmitQueueGatewayServer) GetRequestHistoryByID(context.Conte
 }
 func (UnimplementedSubmitQueueGatewayServer) GetRequestHistoryByChangeURI(context.Context, *GetRequestHistoryByChangeURIRequest) (*GetRequestHistoryByChangeURIResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetRequestHistoryByChangeURI not implemented")
+}
+func (UnimplementedSubmitQueueGatewayServer) ListChangeRequests(context.Context, *ListChangeRequestsRequest) (*ListChangeRequestsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListChangeRequests not implemented")
 }
 func (UnimplementedSubmitQueueGatewayServer) mustEmbedUnimplementedSubmitQueueGatewayServer() {}
 func (UnimplementedSubmitQueueGatewayServer) testEmbeddedByValue()                            {}
@@ -435,6 +453,24 @@ func _SubmitQueueGateway_GetRequestHistoryByChangeURI_Handler(srv interface{}, c
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SubmitQueueGateway_ListChangeRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListChangeRequestsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SubmitQueueGatewayServer).ListChangeRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SubmitQueueGateway_ListChangeRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SubmitQueueGatewayServer).ListChangeRequests(ctx, req.(*ListChangeRequestsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SubmitQueueGateway_ServiceDesc is the grpc.ServiceDesc for SubmitQueueGateway service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -477,6 +513,10 @@ var SubmitQueueGateway_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRequestHistoryByChangeURI",
 			Handler:    _SubmitQueueGateway_GetRequestHistoryByChangeURI_Handler,
+		},
+		{
+			MethodName: "ListChangeRequests",
+			Handler:    _SubmitQueueGateway_ListChangeRequests_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

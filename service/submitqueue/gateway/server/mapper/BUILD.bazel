@@ -4,6 +4,7 @@ go_library(
     name = "go_default_library",
     srcs = [
         "cancel.go",
+        "change_requests.go",
         "land.go",
         "list.go",
         "list_queues.go",

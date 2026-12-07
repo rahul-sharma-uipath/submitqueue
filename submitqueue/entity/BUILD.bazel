@@ -11,6 +11,7 @@ go_library(
         "change_provider.go",
         "change_record.go",
         "change_request.go",
+        "change_requests.go",
         "conflict.go",
         "failure_category.go",
         "land.go",
