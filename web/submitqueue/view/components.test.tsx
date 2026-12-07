@@ -386,6 +386,23 @@ describe("request components", () => {
     }
   });
 
+  it.each([true, false])("shows partial indexed coverage without implying a complete queue scan (empty: %s)", empty => {
+    render(<ChangeSubmissions model={{
+      queue: "demo-queue", provider: "GitHub", host: "github.com",
+      repository: "uber/submitqueue", review: "PR #123", pinnedVersion: null,
+      window: null, indexedOnly: true,
+      submissions: empty ? [] : [{ request, version: "recorded-version", versionHref: "/version" }],
+      pagination: { nextHref: "/change?page=index-page", latestHref: null },
+    }} />);
+    expect(screen.getByRole("status").textContent).toContain("Older unindexed submissions may be missing");
+    expect(screen.queryByText(/Showing matches from this page of queue requests/u)).toBeNull();
+    expect(screen.queryByText("Retained submissions for this exact version")).toBeNull();
+    expect(screen.getByRole("link", { name: "Older indexed submissions" }).getAttribute("href")).toBe("/change?page=index-page");
+    if (empty) {
+      expect(screen.getByText("No indexed submissions were found on this page.")).toBeTruthy();
+    }
+  });
+
   it("shows unknown statuses safely", () => {
     render(<RequestStatus status="new_pipeline_step" />);
     expect(screen.getByText("New Pipeline Step").closest("[data-tone]")?.getAttribute("data-tone")).toBe("neutral");

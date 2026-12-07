@@ -28,8 +28,10 @@ export interface ChangeDetailModel {
   logicalHref?: string;
   /** Matching submissions, newest received first; repeated submissions stay separate. */
   submissions: ChangeSubmissionModel[];
-  /** Receipt window that was scanned, or `null` when lookup was exact. */
+  /** True when retained requests without logical index keys may be missing. */
+  indexedOnly?: boolean;
+  /** Receipt window that was scanned, or `null` when no queue scan was used. */
   window: { fromMs: number; toMs: number } | null;
-  /** Links to continue or restart a bounded scan; absent when the scan was not paged. */
+  /** Links to continue or restart a bounded read; absent when it was not paged. */
   pagination?: { nextHref: string | null; latestHref: string | null };
 }

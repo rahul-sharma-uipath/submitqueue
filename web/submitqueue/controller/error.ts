@@ -41,6 +41,7 @@ export function webErrorForGatewayCode(code: GatewayErrorCode): WebError {
         message: "SubmitQueue could not be reached. Try again shortly.",
         retryable: true,
       };
+    case "unimplemented":
     case "internal":
       return INTERNAL_ERROR;
   }

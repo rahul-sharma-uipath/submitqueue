@@ -75,6 +75,11 @@ export interface GatewayQueueReader {
 }
 
 export interface GatewayChangeReader {
+  /** Optional on older transports; an unimplemented server falls back to the bounded legacy read. */
+  listChangeRequests?(
+    input: { queue: string; changeUri: string; changeVersion: string; pageSize: number; pageToken: string },
+    options?: GatewayCallOptions,
+  ): Promise<{ requests: readonly GatewayRequestSummary[]; nextPageToken: string; indexedOnly: boolean }>;
   getRequestSummaryByChangeURI(
     input: { queue: string; changeUri: string },
     options?: GatewayCallOptions,
@@ -85,7 +90,7 @@ export interface GatewayChangeReader {
 export type SubmitQueueGateway = GatewayReader & GatewayQueueReader & GatewayChangeReader;
 
 /** Transport-neutral outcome of a failed gateway call. */
-export type GatewayErrorCode = "invalid-argument" | "not-found" | "resource-exhausted" | "unavailable" | "internal";
+export type GatewayErrorCode = "invalid-argument" | "not-found" | "resource-exhausted" | "unavailable" | "unimplemented" | "internal";
 
 /** Maps a rejected gateway call to a {@link GatewayErrorCode}; must not throw. */
 export type GatewayErrorClassifier = (error: unknown) => GatewayErrorCode;
