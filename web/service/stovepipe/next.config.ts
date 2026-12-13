@@ -14,11 +14,31 @@ const nextConfig: NextConfig = {
     "*": ["**/node_modules/**"],
   },
   transpilePackages: ["@submitqueue/web-platform", "@submitqueue/web-service-shared", "@submitqueue/api", "@submitqueue/web-stovepipe"],
-  webpack(config) {
-    // Bazel's linked workspace packages resolve their peers from this host.
-    config.resolve.modules.push(path.join(import.meta.dirname, "node_modules"));
-    return config;
-  },
 };
 
-export default nextConfig;
+export default async function getNextConfig(): Promise<NextConfig> {
+  const bazelBundler = process.env.STOVEPIPE_BAZEL_BUNDLER;
+  if (bazelBundler === undefined) {
+    return nextConfig;
+  }
+
+  const bazelConfig: NextConfig = {
+    ...nextConfig,
+    webpack(config) {
+      // Bazel's dev server resolves workspace peers from the host package.
+      if (bazelBundler === "webpack") {
+        config.resolve.modules.push(path.join(import.meta.dirname, "node_modules"));
+      } else {
+        // Keep Next's loaders on the sandbox path so Node loads the native binding once.
+        config.resolveLoader = { ...config.resolveLoader, symlinks: false };
+      }
+      return config;
+    },
+  };
+
+  if (bazelBundler === "webpack") {
+    return bazelConfig;
+  }
+  const { default: withRspack } = await import("next-rspack");
+  return withRspack(bazelConfig);
+}
